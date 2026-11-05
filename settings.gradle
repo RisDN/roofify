@@ -1,12 +1,5 @@
-pluginManagement {
-	repositories {
-		
-		maven {
-			name = 'Fabric'
-			url = 'https://maven.fabricmc.net/'
-		}
+rootProject.name = 'roofify'
 
-		mavenCentral()
-		gradlePluginPortal()
-	}
-}
+includeBuild('common')
+includeBuild('platforms/fabric')
+includeBuild('platforms/neoforge')

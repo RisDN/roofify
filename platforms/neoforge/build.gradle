@@ -1,0 +1,42 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+apply from: '../../gradle/target.gradle'
+apply from: '../../common/sources.gradle'
+
+def versions = new Properties()
+file('versions.properties').withInputStream { versions.load(it) }
+def neoVersion = versions.getProperty(minecraft_version)
+if (neoVersion == null) {
+    throw new GradleException("No NeoForge version pinned for Minecraft ${minecraft_version}")
+}
+
+neoForge {
+    version = neoVersion
+    runs {
+        client { client() }
+    }
+    mods {
+        roofify { sourceSet sourceSets.main }
+    }
+}
+
+def modern = minecraft_version.startsWith('26.')
+def patch = modern ? 0 : (minecraft_version.tokenize('.').drop(2).join() ?: '0') as int
+def renderFamily = modern ? 'submit' : patch >= 9 ? 'extracted' : patch >= 6 ? 'events' : 'stages'
+sourceSets.main.java.srcDir("src/${renderFamily}/java")
+if (modern || patch >= 9) {
+    sourceSets.main.java.srcDir('src/extraction/java')
+}
+
+processResources {
+    def metadata = [version: project.version, minecraft: minecraft_version, neoforge: neoVersion]
+    inputs.properties(metadata)
+    filesMatching('META-INF/neoforge.mods.toml') { expand(metadata) }
+}
+
+tasks.jar {
+    archiveFileName = "roofify-${project.version}-mc${minecraft_version}-neoforge.jar"
+}

@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+issueTrackerURL="https://github.com/RisDN/roofify/issues"
+
+[[mods]]
+modId="roofify"
+version="${version}"
+displayName="Roofify"
+authors="Ris"
+displayURL="https://modrinth.com/mod/roofify"
+logoFile="assets/roofify/roofify_icon.png"
+description="Shows which bedrock blocks lie underneath the Nether roof."
+
+[[dependencies.roofify]]
+modId="neoforge"
+type="required"
+versionRange="[${neoforge},)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.roofify]]
+modId="minecraft"
+type="required"
+versionRange="[${minecraft}]"
+ordering="NONE"
+side="CLIENT"

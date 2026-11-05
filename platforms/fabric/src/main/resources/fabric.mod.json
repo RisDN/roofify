@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "roofify",
+  "version": "${mod_version}",
+  "name": "Roofify",
+  "description": "Displays configurable markers above Nether roof bedrock.",
+  "authors": ["Ris"],
+  "contact": {
+    "homepage": "https://modrinth.com/mod/roofify",
+    "sources": "https://github.com/RisDN/roofify",
+    "issues": "https://github.com/RisDN/roofify/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/roofify/roofify_icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["hu.ris.roofify.fabric.RoofifyFabric"],
+    "modmenu": ["hu.ris.roofify.fabric.RoofifyModMenu"]
+  },
+  "mixins": [],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "fabric-api": ">=${fabric_api}",
+    "minecraft": "=${minecraft}",
+    "java": ">=${java_release}"
+  },
+  "custom": {
+    "modmenu": {
+      "links": {
+        "modmenu.discord": "https://dc.spygstudios.com",
+        "modmenu.issues": "https://github.com/RisDN/roofify/issues"
+      }
+    }
+  }
+}

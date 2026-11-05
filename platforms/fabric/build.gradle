@@ -1,0 +1,62 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.18.4' apply false
+}
+def supported = file('../../gradle/minecraft-versions.txt').readLines('UTF-8')
+def minecraft = providers.gradleProperty('minecraft').getOrElse(supported.last())
+def remap = minecraft.startsWith('1.21')
+apply plugin: remap ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+apply from: '../../gradle/target.gradle'
+apply from: '../../common/sources.gradle'
+
+def pins = new Properties()
+file('versions.properties').withInputStream { pins.load(it) }
+def (fabricApi, modMenu) = pins.getProperty(minecraft).split(',')
+def patch = remap ? (minecraft.tokenize('.').drop(2).join() ?: '0') as int : 0
+def renderApi = !remap ? 'level-events' : patch < 9 ? 'world-events' : patch == 9 ? 'entity-mixin' : 'world-submit'
+def javaRelease = remap ? 21 : 25
+
+repositories {
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    add('minecraft', "com.mojang:minecraft:${minecraft}")
+    if (remap) mappings loom.officialMojangMappings()
+    def modDependency = remap ? 'modImplementation' : 'implementation'
+    add(modDependency, 'net.fabricmc:fabric-loader:0.19.5')
+    add(modDependency, "net.fabricmc.fabric-api:fabric-api:${fabricApi}")
+    add(remap ? 'modCompileOnly' : 'compileOnly', "maven.modrinth:modmenu:${modMenu}")
+}
+
+sourceSets.main {
+    java.srcDir("src/${renderApi}/java")
+    if (remap) java.srcDir('src/legacy-keys/java')
+    if (!remap || patch >= 9) java.srcDir('src/render-state/java')
+    if (renderApi == 'entity-mixin') resources.srcDir('src/entity-mixin/resources')
+}
+
+tasks.named('processResources') {
+    def substitutions = [
+        mod_version: project.version,
+        minecraft: minecraft,
+        java_release: javaRelease,
+        fabric_api: fabricApi.tokenize('+')[0]
+    ]
+    inputs.properties(substitutions)
+    filesMatching('fabric.mod.json') {
+        expand substitutions
+        if (renderApi == 'entity-mixin') {
+            filter { line ->
+                line.replace('"mixins": []', '"mixins": ["roofify.mixins.json"]')
+            }
+        }
+    }
+}
+
+base.archivesName = 'roofify'
+tasks.named(remap ? 'remapJar' : 'jar') {
+    archiveFileName = "roofify-${project.version}-mc${minecraft}-fabric-quilt.jar"
+}

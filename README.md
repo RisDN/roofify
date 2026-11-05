@@ -1,49 +1,56 @@
+# Roofify
 
-## <p align="center">Roofify</p>
-<p align="center">
-Fully client-sided Fabric mod that overlays indicators above Nether roof bedrock to reveal what’s directly below. Helpful when trying to find the best spot to break bedrock.
-</p>
+Roofify shows what lies under the Nether roof. Each bedrock block at Y 127 gets a label when you stand nearby at Y 125 or higher. Install it on your client. Other players and the server do not need the mod.
 
-<div style="display: inline" align="center">
-  <img src="https://img.shields.io/badge/Minecraft-1.21.8-purple">
-  <img src="https://img.shields.io/badge/Fabric_Loader-0.17.3-purple">
-  <img src="https://img.shields.io/badge/Fabric_API-0.136.0+1.21.8-purple">
-  <img src="https://img.shields.io/github/actions/workflow/status/risdn/roofify/build.yml?branch=main">
-</div>
+![Roofify showing bedrock columns in the Nether](https://cdn.modrinth.com/data/cached_images/947309e012126629801d1d8992bd6adeadf15f09.png)
 
-![Roofify in action](https://cdn.modrinth.com/data/cached_images/947309e012126629801d1d8992bd6adeadf15f09.png)
-![Roofify ModMenu integration](https://github.com/RisDN/roofify/blob/main/src/main/resources/assets/roofify/roofify_modmenu.png?raw=true)
+## Installation
 
-## Features:
-- Customizable keybindings: toggle on/off and switch render mode
-- Different render modes: use the best one for your needs.
-- Customizable rendering parameters, vertical and horizontal distance.
-- Performance friendly: The mod only renders the icons/numbers if you are in the Nether dimension above Y level 125.
+Open the [latest GitHub Release](https://github.com/RisDN/roofify/releases/latest). Choose the JAR for your **exact Minecraft Java Edition version** and loader, then put it in your instance's `mods` folder.
 
+| Loader | File ending | Required dependency |
+| --- | --- | --- |
+| Fabric | `-fabric-quilt.jar` | Fabric API for your Minecraft version |
+| Quilt | `-fabric-quilt.jar` | Fabric API for your Minecraft version |
+| NeoForge | `-neoforge.jar` | NeoForge for your Minecraft version |
 
-## Multiple Rendering Modes
-- Checkmarks: the first symbol represents the block directly under the roof (or the roof block itself, if "Include Roof Level" is enabled), the next is below that, and so on. ✓ = non-bedrock, ✖ = bedrock.
-- Count Bedrocks: counts all bedrock blocks in the column. Does not stop at non-bedrock.
-- Count Bedrocks Break: counts until a non-bedrock block is encountered; if the first block under the roof is not bedrock, it shows 0 even if there are bedrock blocks further down.
+For example, Quilt on Minecraft 26.3 uses `roofify-2.0.0-mc26.3-fabric-quilt.jar`. Use Fabric Loader 0.19.5 or Quilt Loader 0.30.2 with the matching Fabric API. Quilt loads the same JAR through its Fabric compatibility support. The release covers every stable Java Edition version from 1.21 through 26.3, including patch releases. Use Java 21 for 1.21.x and Java 25 for 26.x.
 
+NeoForge published only beta builds for Minecraft 1.21.2, 1.21.6, 1.21.7, 1.21.9, 26.1, and 26.1.1. The [NeoForge version list](platforms/neoforge/versions.properties) gives the build for each target.
 
-## Good to know
-- Default keybind for toggling on/off is **"B"**
-- Default keybind to switch render modes is **"N"**
-- By default settings, the first layer (Y level 127) **is not included** in the calculations however, if you want you can configure this behaviour.
+## Controls and settings
 
+Press **B** to toggle the overlay and **N** to switch modes. Rebind either key under **Options → Controls → Key Binds → Roofify**.
 
-## Multiplayer and Fair Play
-Roofify is a client-side visual aid and does not require server-side installation. However, some servers may consider this an unfair advantage. Use at your own discretion. I am not responsible for any bans resulting from using this mod.
+| Mode | What each label shows |
+| --- | --- |
+| Checkmarks | A green ✔ for each non-bedrock block and a red ✖ for bedrock, read left to right from top to bottom. |
+| Count Bedrocks | The total number of bedrock blocks in the column. |
+| Count Bedrocks Break | The number of consecutive bedrock blocks before the first gap. |
 
+By default, labels describe layers Y 126 through Y 123. Turn on **Include Roof Level** to start at Y 127. Adjust the horizontal and vertical radii in the settings screen. Open it through **Mod Menu** on Fabric or Quilt, or through **Mods → Roofify → Config** on NeoForge. Settings persist in `config/roofify.yaml`, including settings created by Roofify 1.x.
 
-## Contributions
-Contributions are always welcomed in any form! If you have an idea, you can share that with me on discord, or open an [issue](https://github.com/RisDN/roofify/issues) or a [pull request](https://github.com/RisDN/roofify/pulls) on GitHub.
+![Roofify settings](docs/roofify_modmenu.png)
 
+## Building
 
-## Credits
-The core text rendering approach in `RenderUtils` is based on work by **dark-lion-jp** from the [Light Level 2025](https://modrinth.com/mod/light-level-2025) mod (adapted and trimmed to this mod's needs). Thank you!
+Install JDK 21 and JDK 25. From the repository root, run:
 
+```sh
+./gradlew build                                  # both loader JARs for the latest supported release + common tests
+./gradlew build "-Pminecraft=1.21.8"             # both loader JARs for a specific release
+./gradlew -p platforms/fabric "-Pminecraft=26.3" build
+./gradlew -p platforms/neoforge "-Pminecraft=26.3" build
+```
 
-## License
-This project is licensed under the MIT License. See the `LICENSE` file for details.
+On Windows, use `gradlew.bat`. Production JARs are in `platforms/<platform>/build/<minecraft>/libs/`. The version list lives in `gradle/minecraft-versions.txt`. Each loader project pins dependencies in its `versions.properties`. Both compile the same scanner, configuration, settings screen, and label renderer from `common/`.
+
+GitHub Actions builds both loader targets for every listed version and checks each JAR's contents. To publish, update `mod_version` and the release notes, then run **Build Roofify** on `main` with **Publish every verified JAR in one GitHub Release** enabled.
+
+## Multiplayer and credits
+
+Check the server's rules before using Roofify in multiplayer. Some servers restrict bedrock-finding overlays.
+
+The billboard renderer is adapted from **dark-lion-jp**'s [Light Level 2025](https://modrinth.com/mod/light-level-2025). Contributions are welcome through [issues](https://github.com/RisDN/roofify/issues) and [pull requests](https://github.com/RisDN/roofify/pulls).
+
+[MIT License](LICENSE)

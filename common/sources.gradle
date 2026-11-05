@@ -1,0 +1,15 @@
+// Both loader projects compile the same Mojang-mapped sources for their target.
+def common = file('../../common/src')
+def version = project.ext.minecraft_version.tokenize('.').collect { it.toInteger() }
+def is121 = version[0] == 1
+def patch = version.size() == 3 ? version[2] : 0
+def keys = !is121 || patch >= 11 ? 'identifier' : (patch >= 9 ? 'category' : 'legacy')
+def gui = !is121 && version[1] >= 2 ? 'modern' : 'legacy'
+
+sourceSets.main {
+    java.srcDirs "$common/main/java", "$common/minecraft/java",
+            "$common/keys/$keys/java", "$common/gui/$gui/java", "$common/render/java"
+    if (is121) java.srcDir "$common/render-buffer/java"
+    if (!is121 || patch >= 9) java.srcDir "$common/render-submit/java"
+    resources.srcDir "$common/main/resources"
+}

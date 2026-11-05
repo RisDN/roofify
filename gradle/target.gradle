@@ -1,0 +1,23 @@
+def repoDir = file('../..')
+def properties = new Properties()
+new File(repoDir, 'gradle.properties').withInputStream { properties.load(it) }
+def versions = new File(repoDir, 'gradle/minecraft-versions.txt').readLines('UTF-8')
+ext.minecraft_version = providers.gradleProperty('minecraft').getOrElse(versions.last())
+if (!versions.contains(minecraft_version)) {
+    throw new GradleException("Unsupported Minecraft version ${minecraft_version}. Choose one of ${versions.join(', ')}.")
+}
+
+group = properties.maven_group
+version = properties.mod_version
+layout.buildDirectory.set(file("build/${minecraft_version}"))
+
+def javaRelease = minecraft_version.startsWith('1.21') ? 21 : 25
+java.toolchain.languageVersion = JavaLanguageVersion.of(javaRelease)
+tasks.withType(JavaCompile).configureEach {
+    options.release = javaRelease
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('jar', Jar) {
+    from(new File(repoDir, 'LICENSE')) { rename { 'LICENSE-roofify' } }
+}

@@ -1,25 +1,95 @@
-name: build
-on: [pull_request, push]
+name: Build Roofify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish every verified JAR in one GitHub Release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
+  targets:
+    runs-on: ubuntu-24.04
+    outputs:
+      versions: ${{ steps.matrix.outputs.versions }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: matrix
+        run: echo "versions=$(jq -Rsc 'split("\n") | map(select(length > 0))' gradle/minecraft-versions.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew -p common test
+
   build:
+    needs: targets
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ${{ fromJSON(needs.targets.outputs.versions) }}
+        platform: [fabric, neoforge]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Build production JAR
+        run: ./gradlew -p "platforms/${{ matrix.platform }}" "-Pminecraft=${{ matrix.minecraft }}" -Dorg.gradle.jvmargs=-Xmx3G build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: roofify-${{ matrix.minecraft }}-${{ matrix.platform }}
+          path: platforms/${{ matrix.platform }}/build/${{ matrix.minecraft }}/libs/roofify-*-mc*.jar
+          if-no-files-found: error
+
+  verify:
+    needs: build
     runs-on: ubuntu-24.04
     steps:
-      - name: checkout repository
-        uses: actions/checkout@v4
-      - name: validate gradle wrapper
-        uses: gradle/actions/wrapper-validation@v4
-      - name: setup jdk
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          java-version: "21"
-          distribution: "microsoft"
-      - name: make gradle wrapper executable
-        run: chmod +x ./gradlew
-      - name: build
-        run: ./gradlew build
-      - name: capture build artifacts
-        uses: actions/upload-artifact@v4
+          pattern: roofify-*
+          path: build/release
+          merge-multiple: true
+      - run: python3 .github/scripts/verify_release.py build/release
+      - uses: actions/upload-artifact@v4
         with:
-          name: Artifacts
-          path: build/libs/
+          name: release
+          path: build/release/
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: build/release
+      - name: Publish verified assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          gh release create "v$version" build/release/* --target "$GITHUB_SHA" \
+            --title "Roofify $version" --notes-file .github/release-notes.md
